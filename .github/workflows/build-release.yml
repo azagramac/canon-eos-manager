@@ -257,6 +257,11 @@ jobs:
     timeout-minutes: 10
 
     steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
       - name: 📥 Download x86_64 and arm64 artifacts
         uses: actions/download-artifact@v7
         with:
@@ -271,6 +276,47 @@ jobs:
           ls -lh release-assets/
           cat release-assets/SHA256SUMS.txt
 
+      - name: 📝 Generate release changelog
+        env:
+          TAG: ${{ needs.meta.outputs.tag }}
+          CHANNEL: ${{ needs.meta.outputs.channel }}
+          MODE: ${{ needs.meta.outputs.build_mode }}
+        run: |
+          set -euo pipefail
+          git fetch --tags --force >/dev/null 2>&1 || true
+
+          if [ "${CHANNEL}" = "release" ]; then
+            PREV_TAG="$(git tag -l 'v*' --sort=-v:refname | grep -v '-' | grep -vx "${TAG}" | head -n 1 || true)"
+          else
+            PREV_TAG="$(git tag -l 'v*' --sort=-v:refname | grep -vx "${TAG}" | head -n 1 || true)"
+          fi
+
+          if [ -n "${PREV_TAG}" ]; then
+            COMMITS="$(git log --no-merges --pretty=format:'- %s (`%h`)' "${PREV_TAG}..HEAD" || true)"
+          else
+            COMMITS="$(git log --no-merges -n 30 --pretty=format:'- %s (`%h`)' || true)"
+          fi
+
+          if [ -z "${COMMITS}" ]; then
+            COMMITS="- $(git log -1 --pretty=format:'%s (`%h`)')"
+          fi
+
+          {
+            echo "## What's Changed"
+            echo ""
+            echo "${COMMITS}"
+            if [ -n "${PREV_TAG}" ]; then
+              echo ""
+              echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${PREV_TAG}...${TAG}"
+            fi
+            echo ""
+            echo "## Checksums (SHA-256)"
+            echo '```text'
+            cat release-assets/SHA256SUMS.txt
+            echo '```'
+          } > release-notes.md
+          cat release-notes.md
+
       - name: 🚀 Create or update GitHub Release
         id: gh_release
         uses: softprops/action-gh-release@v3
@@ -279,7 +325,7 @@ jobs:
           name: ${{ needs.meta.outputs.release_name }}
           prerelease: ${{ needs.meta.outputs.is_prerelease == 'true' }}
           make_latest: ${{ needs.meta.outputs.make_latest }}
-          generate_release_notes: true
+          body_path: release-notes.md
           files: |
             release-assets/*.deb
             release-assets/*.tar.gz
