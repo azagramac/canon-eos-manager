@@ -1,0 +1,351 @@
+name: 📷 Build
+
+permissions:
+  contents: write
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+      - master
+    tags:
+      - 'v*'
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+      - '.github/**'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  meta:
+    name: 🏷️ Resolve version & channel
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      base_version: ${{ steps.resolve.outputs.base_version }}
+      version: ${{ steps.resolve.outputs.version }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      channel: ${{ steps.resolve.outputs.channel }}
+      build_mode: ${{ steps.resolve.outputs.build_mode }}
+      is_prerelease: ${{ steps.resolve.outputs.is_prerelease }}
+      make_latest: ${{ steps.resolve.outputs.make_latest }}
+      release_name: ${{ steps.resolve.outputs.release_name }}
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 🏷️ Resolve version and release tag
+        id: resolve
+        run: |
+          set -euo pipefail
+          RAW_VERSION="$(grep -m1 '^version:' pubspec.yaml | awk '{print $2}')"
+          BASE_VERSION="${RAW_VERSION%%+*}"
+          if [ -z "${BASE_VERSION}" ]; then
+            echo "::error title=Version::Unable to read version from pubspec.yaml"
+            exit 1
+          fi
+
+          git fetch --tags --force >/dev/null 2>&1 || true
+          BASE_ESCAPED="${BASE_VERSION//./\\.}"
+
+          NEXT_BUILD_FOR() {
+            local suffix="$1"
+            local last
+            last=$(git tag -l "v${BASE_VERSION}-${suffix}.*" | sed -n "s/^v${BASE_ESCAPED}-${suffix}\.\([0-9][0-9]*\)$/\1/p" | sort -n | tail -n 1)
+            echo $(( ${last:-0} + 1 ))
+          }
+
+          REF_NAME="${GITHUB_REF_NAME:-}"
+          CHANNEL_KIND="testing"
+          BUILD_MODE="debug"
+          IS_PRERELEASE="true"
+          MAKE_LATEST="false"
+
+          if [ "${GITHUB_EVENT_NAME}" = "push" ] && [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            TAG="${REF_NAME}"
+            if [[ "${TAG}" == *-develop.* ]]; then
+              CHANNEL_KIND="develop"
+              BUILD_MODE="debug"
+              IS_PRERELEASE="true"
+            elif [[ "${TAG}" == *-* ]]; then
+              CHANNEL_KIND="testing"
+              BUILD_MODE="debug"
+              IS_PRERELEASE="true"
+            else
+              CHANNEL_KIND="release"
+              BUILD_MODE="release"
+              IS_PRERELEASE="false"
+              MAKE_LATEST="true"
+            fi
+          elif [ "${REF_NAME}" = "main" ] || [ "${REF_NAME}" = "master" ]; then
+            CHANNEL_KIND="release"
+            BUILD_MODE="release"
+            IS_PRERELEASE="false"
+            MAKE_LATEST="true"
+            TAG="v${BASE_VERSION}"
+          elif [ "${REF_NAME}" = "develop" ]; then
+            CHANNEL_KIND="develop"
+            BUILD_MODE="debug"
+            IS_PRERELEASE="true"
+            DEV_NUM=$(NEXT_BUILD_FOR "develop")
+            TAG="v${BASE_VERSION}-develop.${DEV_NUM}"
+          else
+            CHANNEL_KIND="testing"
+            BUILD_MODE="debug"
+            IS_PRERELEASE="true"
+            TEST_NUM=$(NEXT_BUILD_FOR "testing")
+            TAG="v${BASE_VERSION}-testing.${TEST_NUM}"
+          fi
+
+          EFFECTIVE_VERSION="${TAG#v}"
+          RELEASE_NAME="Canon EOS Manager ${TAG}"
+
+          echo "base_version=${BASE_VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "version=${EFFECTIVE_VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "channel=${CHANNEL_KIND}" >> "${GITHUB_OUTPUT}"
+          echo "build_mode=${BUILD_MODE}" >> "${GITHUB_OUTPUT}"
+          echo "is_prerelease=${IS_PRERELEASE}" >> "${GITHUB_OUTPUT}"
+          echo "make_latest=${MAKE_LATEST}" >> "${GITHUB_OUTPUT}"
+          echo "release_name=${RELEASE_NAME}" >> "${GITHUB_OUTPUT}"
+
+          CHANNEL_LABEL="🚀 Stable (release)"
+          [ "${CHANNEL_KIND}" = "develop" ] && CHANNEL_LABEL="🧪 Pre-release (develop)"
+          [ "${CHANNEL_KIND}" = "testing" ] && CHANNEL_LABEL="🔬 Pre-release (testing)"
+          echo "::notice title=Release::${CHANNEL_LABEL} · ${TAG} · mode=${BUILD_MODE}"
+
+  build:
+    name: 🔨 Build ${{ needs.meta.outputs.build_mode }} (${{ matrix.deb_arch }})
+    needs: meta
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            deb_arch: amd64
+            flutter_arch: x64
+          - runner: ubuntu-24.04-arm
+            deb_arch: arm64
+            flutter_arch: arm64
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 📦 Install Linux build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libstdc++-12-dev \
+            libgphoto2-dev gphoto2 dpkg-dev
+
+      - name: 🐦 Setup Flutter SDK (x64)
+        if: matrix.flutter_arch == 'x64'
+        uses: flutter-actions/setup-flutter@v5
+        with:
+          channel: stable
+          version: latest
+          cache: true
+          cache-sdk: true
+
+      - name: 🐦 Setup Flutter SDK (arm64)
+        if: matrix.flutter_arch == 'arm64'
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "${HOME}/flutter"
+          echo "${HOME}/flutter/bin" >> "${GITHUB_PATH}"
+          "${HOME}/flutter/bin/flutter" --version
+
+      - name: 🐧 Enable Linux desktop support
+        run: flutter config --enable-linux-desktop
+
+      - name: 🔍 Static analysis
+        id: analyze
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: 🔨 Build libcamera_bridge.so & Flutter bundle (${{ needs.meta.outputs.build_mode }})
+        id: bundle
+        run: |
+          set -euo pipefail
+          chmod +x packaging/scripts/*.sh
+          ./packaging/scripts/build-bundle.sh \
+            "${{ needs.meta.outputs.version }}" \
+            "${{ needs.meta.outputs.build_mode }}"
+
+      - name: 📦 Build Debian package (${{ matrix.deb_arch }})
+        id: deb
+        run: |
+          set -euo pipefail
+          ./packaging/scripts/build-deb.sh \
+            "${{ matrix.deb_arch }}" \
+            "${{ needs.meta.outputs.version }}" \
+            "${{ needs.meta.outputs.build_mode }}"
+
+      - name: 🔒 Verify artifacts & compute SHA-256
+        id: verify
+        run: |
+          set -euo pipefail
+          ls -lh dist/
+          sha256sum dist/*.deb dist/*.tar.gz | tee "dist/SHA256SUMS-${{ matrix.deb_arch }}.txt"
+
+      - name: 📤 Upload build artifacts (${{ matrix.deb_arch }})
+        uses: actions/upload-artifact@v7
+        with:
+          name: canon-eos-manager-${{ needs.meta.outputs.version }}-${{ needs.meta.outputs.build_mode }}-${{ matrix.deb_arch }}
+          path: |
+            dist/*.deb
+            dist/*.tar.gz
+            dist/SHA256SUMS-${{ matrix.deb_arch }}.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 📋 Job summary (${{ matrix.deb_arch }})
+        if: always()
+        env:
+          TAG: ${{ needs.meta.outputs.tag }}
+          MODE: ${{ needs.meta.outputs.build_mode }}
+          ARCH: ${{ matrix.deb_arch }}
+          O_ANALYZE: ${{ steps.analyze.outcome }}
+          O_BUNDLE: ${{ steps.bundle.outcome }}
+          O_DEB: ${{ steps.deb.outcome }}
+          O_VERIFY: ${{ steps.verify.outcome }}
+        run: |
+          icon() {
+            case "$1" in
+              success)   echo "✅ Success" ;;
+              failure)   echo "❌ Failed" ;;
+              skipped)   echo "⏭️ Skipped" ;;
+              cancelled) echo "🚫 Cancelled" ;;
+              *)         echo "➖ N/A" ;;
+            esac
+          }
+          {
+            echo "### 📷 Canon EOS Manager \`${TAG}\` · \`${ARCH}\` (\`${MODE}\`)"
+            echo "| Step | Status |"
+            echo "| :--- | :--- |"
+            echo "| 🔍 Flutter analyze | $(icon "${O_ANALYZE}") |"
+            echo "| 🔨 Bundle & native bridge | $(icon "${O_BUNDLE}") |"
+            echo "| 📦 Debian package | $(icon "${O_DEB}") |"
+            echo "| 🔒 SHA-256 check | $(icon "${O_VERIFY}") |"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: 🧹 Clean up build artifacts
+        if: always()
+        run: rm -rf dist
+
+  release:
+    name: 🚀 Publish GitHub Release
+    needs: [meta, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 📥 Download x86_64 and arm64 artifacts
+        uses: actions/download-artifact@v7
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: 🔒 Consolidate SHA256SUMS
+        run: |
+          set -euo pipefail
+          cat release-assets/SHA256SUMS-*.txt > release-assets/SHA256SUMS.txt
+          rm -f release-assets/SHA256SUMS-*.txt
+          ls -lh release-assets/
+          cat release-assets/SHA256SUMS.txt
+
+      - name: 📝 Generate release changelog
+        env:
+          TAG: ${{ needs.meta.outputs.tag }}
+          CHANNEL: ${{ needs.meta.outputs.channel }}
+          MODE: ${{ needs.meta.outputs.build_mode }}
+        run: |
+          set -euo pipefail
+          git fetch --tags --force >/dev/null 2>&1 || true
+
+          if [ "${CHANNEL}" = "release" ]; then
+            PREV_TAG="$(git tag -l 'v*' --sort=-v:refname | grep -v '-' | grep -vx "${TAG}" | head -n 1 || true)"
+          else
+            PREV_TAG="$(git tag -l 'v*' --sort=-v:refname | grep -vx "${TAG}" | head -n 1 || true)"
+          fi
+
+          if [ -n "${PREV_TAG}" ]; then
+            COMMITS="$(git log --no-merges --pretty=format:'- %s (`%h`)' "${PREV_TAG}..HEAD" || true)"
+          else
+            COMMITS="$(git log --no-merges -n 30 --pretty=format:'- %s (`%h`)' || true)"
+          fi
+
+          if [ -z "${COMMITS}" ]; then
+            COMMITS="- $(git log -1 --pretty=format:'%s (`%h`)')"
+          fi
+
+          {
+            echo "## What's Changed"
+            echo ""
+            echo "${COMMITS}"
+            if [ -n "${PREV_TAG}" ]; then
+              echo ""
+              echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${PREV_TAG}...${TAG}"
+            fi
+            echo ""
+            echo "## Checksums (SHA-256)"
+            echo '```text'
+            cat release-assets/SHA256SUMS.txt
+            echo '```'
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: 🚀 Create or update GitHub Release
+        id: gh_release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.meta.outputs.tag }}
+          name: ${{ needs.meta.outputs.release_name }}
+          prerelease: ${{ needs.meta.outputs.is_prerelease == 'true' }}
+          make_latest: ${{ needs.meta.outputs.make_latest }}
+          body_path: release-notes.md
+          files: |
+            release-assets/*.deb
+            release-assets/*.tar.gz
+            release-assets/SHA256SUMS.txt
+
+      - name: 📋 Release summary
+        if: always()
+        env:
+          TAG: ${{ needs.meta.outputs.tag }}
+          CHANNEL: ${{ needs.meta.outputs.channel }}
+          MODE: ${{ needs.meta.outputs.build_mode }}
+          RELEASE_URL: ${{ steps.gh_release.outputs.url }}
+        run: |
+          {
+            echo "## 🚀 Release \`${TAG}\`"
+            echo "| Field | Value |"
+            echo "| :--- | :--- |"
+            echo "| 📡 Channel | \`${CHANNEL}\` |"
+            echo "| ⚙️ Build mode | \`${MODE}\` |"
+            if [ -n "${RELEASE_URL:-}" ]; then
+              echo "| 🔗 Release | [View on GitHub](${RELEASE_URL}) |"
+            fi
+          } >> "${GITHUB_STEP_SUMMARY}"

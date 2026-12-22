@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Canon EOS Manager
+Comment=Native USB/PTP remote control and manager for Canon EOS cameras
+Comment[es]=Gestión y control remoto USB/PTP para cámaras Canon EOS
+Exec=/opt/canon-eos-manager/canon_eos_manager
+Icon=canon-eos-manager
+Terminal=false
+Type=Application
+Categories=Graphics;Photography;
+Keywords=Canon;EOS;Camera;PTP;gphoto2;
+StartupWMClass=com.azagramac.canon_eos_manager

@@ -1,0 +1,23 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+
+# Native CMake & packaging artifacts
+native/build/
+dist/
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+*.log
+*.swp
+.DS_Store
+
+# Generated Flutter Linux ephemeral files
+linux/flutter/ephemeral/
