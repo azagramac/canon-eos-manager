@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Canon EOS Manager
+Comment=Gestión y control remoto de Canon EOS 450D (USB/PTP con libgphoto2)
+Exec=/opt/canon-eos-450d-manager/canon_eos_450d_manager
+Icon=canon-eos-450d-manager
+Terminal=false
+Type=Application
+Categories=Graphics;Photography;
+Keywords=Canon;EOS;450D;Camera;PTP;gphoto2;
+StartupWMClass=com.example.canon_eos_450d_manager
