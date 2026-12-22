@@ -5,6 +5,7 @@ import 'dart:io';
 /// otherwise defaults to English.
 class AppL10n {
   static const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
+  static const String repoUrl = 'https://github.com/azagramac/canon-eos-manager';
   static final bool isSpanish = _detectSpanishSpain();
 
   static bool _detectSpanishSpain() {

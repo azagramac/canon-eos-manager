@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../services/app_l10n.dart';
@@ -149,9 +151,26 @@ class DiagnosticsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Text(
-            'Canon EOS Manager v${AppL10n.appVersion} · ${AppL10n.t('Archivo de diagnóstico', 'Diagnostics file')}: ${SystemCheckerService.stateFilePath}',
-            style: TextStyle(fontSize: 11.5, color: ExpressivePalette.muted),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              Text(
+                'Canon EOS Manager v${AppL10n.appVersion} · ${AppL10n.t('Archivo de diagnóstico', 'Diagnostics file')}: ${SystemCheckerService.stateFilePath}',
+                style: TextStyle(fontSize: 11.5, color: ExpressivePalette.muted),
+              ),
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () => Process.run('xdg-open', const [AppL10n.repoUrl]),
+                icon: const Icon(Icons.open_in_new, size: 14),
+                label: const Text('GitHub', style: TextStyle(fontSize: 11.5)),
+              ),
+            ],
           ),
         ],
       ),
