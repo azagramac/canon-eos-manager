@@ -97,7 +97,7 @@ chmod +x packaging/scripts/*.sh
 ```
 
 Artifacts are written to `dist/`:
-* `canon-eos-450d-manager_<version>_<arch>.tar.gz`
+* `canon-eos-manager-<version>-<arch>.tar.gz` (or `-debug-<arch>.tar.gz`)
 * `canon-eos-manager-<version>-<arch>.deb` (release)
 * `canon-eos-manager-<version>-debug-<arch>.deb` (debug)
 

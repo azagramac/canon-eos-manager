@@ -44,7 +44,7 @@ SUFFIX=""
 if [[ "${MODE}" == "debug" ]]; then
   SUFFIX="-debug"
 fi
-TAR_FILE="${ROOT_DIR}/dist/canon-eos-450d-manager_${VERSION}${SUFFIX}_${ARCH}.tar.gz"
+TAR_FILE="${ROOT_DIR}/dist/canon-eos-manager-${VERSION}${SUFFIX}-${ARCH}.tar.gz"
 echo "[4/4] Archiving ${TAR_FILE}..."
 tar -C "${BUNDLE_DIR}" -czf "${TAR_FILE}" .
 echo "Bundle created: ${TAR_FILE}"
