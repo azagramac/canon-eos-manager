@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'screens/control_screen.dart';
 import 'screens/dashboard_screen.dart';
@@ -45,13 +46,16 @@ class _CanonEos450dAppState extends State<CanonEos450dApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    final theme = buildExpressiveTheme(
+      mode: _themeController.mode,
+      accent: _themeController.accent,
+    );
+    return M3EMaterialApp(
       title: 'Canon EOS Manager',
       debugShowCheckedModeBanner: false,
-      theme: buildExpressiveTheme(
-        mode: _themeController.mode,
-        accent: _themeController.accent,
-      ),
+      data: M3EThemeData.fromMaterial(theme),
+      theme: theme,
+      darkTheme: theme,
       home: _MainShell(themeController: _themeController),
     );
   }
