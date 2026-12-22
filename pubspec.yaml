@@ -1,5 +1,5 @@
-name: canon_eos_450d_manager
-description: Gestor nativo multiarquitectura (x86_64 y arm64) para Canon EOS 450D en GNU/Linux con libgphoto2 y Material 3 Expressive.
+name: canon_eos_manager
+description: Native GNU/Linux desktop application (x86_64 & arm64) for Canon EOS cameras built with Flutter, Material 3 Expressive, and libgphoto2.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -24,3 +24,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/logo_canon.png
+    - packaging/icons/hicolor/128x128/apps/canon-eos-manager.png

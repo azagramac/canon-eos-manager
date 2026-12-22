@@ -34,8 +34,8 @@ static void my_application_activate(GApplication* application) {
   // gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
 
   gtk_window_set_title(window, "Canon EOS Manager");
-  gtk_window_set_default_icon_name("canon-eos-450d-manager");
-  gtk_window_set_icon_name(window, "canon-eos-450d-manager");
+  gtk_window_set_default_icon_name("canon-eos-manager");
+  gtk_window_set_icon_name(window, "canon-eos-manager");
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

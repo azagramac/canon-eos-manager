@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/camera_models.dart';
 import '../services/app_l10n.dart';
@@ -63,7 +63,7 @@ class _OnboardingDialogState extends State<OnboardingDialog> {
                 ok: r.libgphoto2Ok,
               ),
               _CheckTile(
-                title: 'Regla udev (04a9:3145)',
+                title: AppL10n.t('Regla udev (Canon USB)', 'udev rule (Canon USB)'),
                 detail: r.udevRuleDetail,
                 ok: r.udevRuleOk,
               ),

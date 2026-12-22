@@ -26,7 +26,7 @@ namespace {
 
 constexpr const char* kBridgeVersion = "1.0.0";
 constexpr const char* kTargetVendor = "04a9";
-constexpr const char* kTargetProduct = "3145";
+constexpr const char* kNativeLogPath = "/tmp/canon_eos_manager_native.log";
 
 std::mutex g_mutex;
 GPContext* g_context = nullptr;
@@ -82,7 +82,7 @@ std::string map_gp_error_spanish(int gp_rc) {
         case GP_ERROR_MODEL_NOT_FOUND:
             return "No se encontró ninguna cámara compatible en el bus USB.";
         case GP_ERROR_IO_USB_FIND:
-            return "No se localizó el dispositivo USB de la Canon EOS 450D (04a9:3145).";
+            return "No se localizó ninguna cámara Canon EOS conectada por USB.";
         case GP_ERROR_TIMEOUT:
             return "Tiempo de espera agotado en la comunicación USB/PTP.";
         case GP_ERROR_NOT_SUPPORTED:
@@ -113,14 +113,14 @@ void set_error(int32_t code, const std::string& msg, int gp_rc = 0) {
             g_last_gp_error.clear();
         }
     }
-    if (FILE* f = std::fopen("/tmp/canon_eos_450d_native.log", "a")) {
+    if (FILE* f = std::fopen(kNativeLogPath, "a")) {
         std::fprintf(f, "[ERR %d] %s | gp=%s\n", g_last_error_code, g_last_error_message.c_str(), g_last_gp_error.c_str());
         std::fclose(f);
     }
 }
 
 void log_native(const std::string& msg) {
-    if (FILE* f = std::fopen("/tmp/canon_eos_450d_native.log", "a")) {
+    if (FILE* f = std::fopen(kNativeLogPath, "a")) {
         std::time_t now = std::time(nullptr);
         struct tm tm_buf;
         localtime_r(&now, &tm_buf);
@@ -420,8 +420,7 @@ CB_API char* cb_get_gphoto2_info_json(void) {
         << "\"bridge_version\":\"" << json_escape(kBridgeVersion) << "\","
         << "\"libgphoto2_version\":\"" << json_escape((ver && ver[0]) ? ver[0] : "unknown") << "\","
         << "\"libgphoto2_port_version\":\"" << json_escape((pver && pver[0]) ? pver[0] : "unknown") << "\","
-        << "\"target_vid\":\"" << kTargetVendor << "\","
-        << "\"target_pid\":\"" << kTargetProduct << "\""
+        << "\"target_vid\":\"" << kTargetVendor << "\""
         << "}";
     return dup_cstr(oss.str());
 }
@@ -448,10 +447,13 @@ CB_API char* cb_list_cameras_json(void) {
             gp_list_get_name(list, i, &model);
             gp_list_get_value(list, i, &port);
             if (i > 0) oss << ",";
+            const std::string model_str = model ? model : "";
+            const bool is_canon = model_str.find("Canon") != std::string::npos ||
+                                  model_str.find("EOS") != std::string::npos;
             oss << "{"
-                << "\"model\":\"" << json_escape(model ? model : "") << "\","
+                << "\"model\":\"" << json_escape(model_str) << "\","
                 << "\"port\":\"" << json_escape(port ? port : "") << "\","
-                << "\"is_eos_450d\":" << ((model && std::string(model).find("450D") != std::string::npos) ? "true" : "false")
+                << "\"is_canon_eos\":" << (is_canon ? "true" : "false")
                 << "}";
         }
     }

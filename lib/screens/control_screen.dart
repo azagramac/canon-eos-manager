@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/app_l10n.dart';
 import '../services/camera_controller.dart';
@@ -96,13 +96,16 @@ class _ControlScreenState extends State<ControlScreen> {
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
+                    alignment: c.connected ? WrapAlignment.spaceBetween : WrapAlignment.center,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: 16,
                     runSpacing: 8,
                     children: [
-                      Text(c.connected ? c.identity.model : 'Canon EOS',
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                      if (c.connected)
+                        Text(
+                          c.identity.model,
+                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                        ),
                       Wrap(
                         spacing: 8,
                         runSpacing: 6,
@@ -488,13 +491,22 @@ class _ControlScreenState extends State<ControlScreen> {
                   height: 72,
                   child: FilledButton(
                     style: FilledButton.styleFrom(
+                      backgroundColor: ExpressivePalette.primary,
+                      foregroundColor: ExpressivePalette.onPrimary,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
                       textStyle: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                     ),
                     onPressed: c.busy ? null : c.captureImage,
-                    child: Text(c.busy
-                        ? AppL10n.t('Procesando…', 'Processing…')
-                        : AppL10n.t('Disparar', 'Shoot')),
+                    child: Text(
+                      c.busy
+                          ? AppL10n.t('Procesando…', 'Processing…')
+                          : AppL10n.t('Disparar', 'Shoot'),
+                      style: TextStyle(
+                        color: ExpressivePalette.onPrimary,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -744,7 +756,11 @@ class _DialCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             value,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: featured ? ExpressivePalette.onPrimaryContainer : ExpressivePalette.text,
+            ),
             overflow: TextOverflow.ellipsis,
           ),
         ],

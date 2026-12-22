@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/camera_models.dart';
 import '../services/app_l10n.dart';
@@ -34,20 +34,39 @@ class _ImageScreenState extends State<ImageScreen> {
         .toList();
 
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            AppL10n.t('Imagen y árbol de configuración PTP', 'Image & PTP configuration tree'),
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              Text(
+                AppL10n.t('Imagen y árbol de configuración PTP', 'Image & PTP configuration tree'),
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  color: ExpressivePalette.text,
+                ),
+              ),
+              StatusChip(
+                label: widget.controller.connected
+                    ? '${nodes.length} ${AppL10n.t('parámetros', 'nodes')}'
+                    : AppL10n.t('Desconectada', 'Disconnected'),
+                tone: widget.controller.connected ? ChipTone.accent : ChipTone.error,
+                mono: widget.controller.connected,
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                for (final (path, label) in _sections) ...[
+                for (final (path, label) in _sections)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
@@ -59,20 +78,94 @@ class _ImageScreenState extends State<ImageScreen> {
                       side: BorderSide.none,
                     ),
                   ),
-                ],
               ],
             ),
           ),
           const SizedBox(height: 14),
           Expanded(
-            child: ListView.separated(
-              itemCount: nodes.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, index) => _ConfigNodeRow(
-                node: nodes[index],
-                controller: widget.controller,
-              ),
-            ),
+            child: nodes.isEmpty
+                ? Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 460),
+                      child: Container(
+                        padding: const EdgeInsets.all(26),
+                        decoration: BoxDecoration(
+                          color: ExpressivePalette.card,
+                          borderRadius: BorderRadius.circular(28),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: ExpressivePalette.featured,
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: Icon(Icons.tune_rounded, size: 28, color: ExpressivePalette.primary),
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              AppL10n.t('Sin árbol PTP cargado', 'No PTP tree loaded'),
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: ExpressivePalette.text,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              AppL10n.t(
+                                'Conecta una cámara Canon EOS por USB para inspeccionar y modificar sus propiedades en tiempo real.',
+                                'Connect a Canon EOS camera over USB to inspect and edit its live PTP properties.',
+                              ),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 12.5, color: ExpressivePalette.muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                : LayoutBuilder(
+                    builder: (context, constraints) {
+                      final twoCols = constraints.maxWidth >= 960;
+                      if (!twoCols) {
+                        return ListView.separated(
+                          itemCount: nodes.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 8),
+                          itemBuilder: (_, index) => _ConfigNodeRow(
+                            node: nodes[index],
+                            controller: widget.controller,
+                          ),
+                        );
+                      }
+                      final rowCount = (nodes.length + 1) ~/ 2;
+                      return ListView.separated(
+                        itemCount: rowCount,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (_, rowIdx) {
+                          final left = nodes[rowIdx * 2];
+                          final rightIdx = rowIdx * 2 + 1;
+                          final right = rightIdx < nodes.length ? nodes[rightIdx] : null;
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: _ConfigNodeRow(node: left, controller: widget.controller),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: right != null
+                                    ? _ConfigNodeRow(node: right, controller: widget.controller)
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
+                          );
+                        },
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -89,10 +182,11 @@ class _ConfigNodeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      constraints: const BoxConstraints(minHeight: 72),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: ExpressivePalette.card,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
       ),
       child: Row(
         children: [
@@ -101,10 +195,21 @@ class _ConfigNodeRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(node.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                Text(
+                  node.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                    color: ExpressivePalette.text,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   node.path,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: 'monospace',
                     fontSize: 11,
@@ -114,18 +219,19 @@ class _ConfigNodeRow extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(width: 8),
           StatusChip(
             label: node.type,
             tone: node.isUnknownVendorValue ? ChipTone.warn : ChipTone.accent,
             mono: true,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           StatusChip(
             label: node.readonly ? 'RO' : 'RW',
             tone: node.readonly ? ChipTone.neutral : ChipTone.ok,
             mono: true,
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             flex: 4,
             child: Align(
@@ -165,11 +271,19 @@ class _ConfigNodeRow extends StatelessWidget {
           : node.choices.first;
       return DropdownButton<String>(
         value: current,
+        isExpanded: true,
         dropdownColor: ExpressivePalette.panel,
         underline: const SizedBox.shrink(),
         items: [
           for (final ch in node.choices)
-            DropdownMenuItem(value: ch, child: Text(ch, style: const TextStyle(fontSize: 12.5))),
+            DropdownMenuItem(
+              value: ch,
+              child: Text(
+                ch,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12.5),
+              ),
+            ),
         ],
         onChanged: node.choices.length <= 1
             ? null
@@ -181,7 +295,11 @@ class _ConfigNodeRow extends StatelessWidget {
 
     return Text(
       node.displayValue,
-      style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+      style: TextStyle(
+        fontFamily: 'monospace',
+        fontSize: 12,
+        color: ExpressivePalette.text,
+      ),
       overflow: TextOverflow.ellipsis,
     );
   }

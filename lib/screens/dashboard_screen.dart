@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/camera_models.dart';
 import '../services/app_l10n.dart';
@@ -51,8 +51,12 @@ class DashboardScreen extends StatelessWidget {
             runSpacing: 10,
             children: [
               Text(
-                controller.connected ? controller.identity.model : 'Canon EOS',
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+                controller.connected ? controller.identity.model : 'Canon EOS Manager',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  color: ExpressivePalette.text,
+                ),
               ),
               Wrap(
                 spacing: 8,

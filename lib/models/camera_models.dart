@@ -3,18 +3,18 @@ enum ClockSyncMode { local, utc }
 class DetectedCamera {
   final String model;
   final String port;
-  final bool isEos450d;
+  final bool isCanonEos;
 
   const DetectedCamera({
     required this.model,
     required this.port,
-    required this.isEos450d,
+    required this.isCanonEos,
   });
 
   factory DetectedCamera.fromJson(Map<String, dynamic> json) => DetectedCamera(
         model: (json['model'] ?? '').toString(),
         port: (json['port'] ?? '').toString(),
-        isEos450d: json['is_eos_450d'] == true,
+        isCanonEos: json['is_canon_eos'] == true,
       );
 }
 
@@ -64,17 +64,6 @@ class StorageInfo {
     access: 1,
     capacityBytes: 0,
     freeBytes: 0,
-    freeImages: -1,
-  );
-
-  static const demo = StorageInfo(
-    id: 'store_00020001',
-    label: 'SD',
-    basedir: '/DCIM',
-    description: 'SD',
-    access: 0,
-    capacityBytes: 1947893760,
-    freeBytes: 1936195584,
     freeImages: -1,
   );
 }
@@ -252,27 +241,5 @@ class CameraIdentity {
     captureFormats: '—',
     displayFormats: '—',
     capabilities: [],
-  );
-
-  static const demo = CameraIdentity(
-    manufacturer: 'Canon Inc.',
-    model: 'Canon EOS 450D',
-    version: '3-1.1.0',
-    serialNumber: '98f9723afc4d46c0a9ac944099bdf898',
-    eosSerialNumber: '680228000',
-    vendorExtension: '0xb (2.0)',
-    ptpVersion: '256',
-    dpofVersion: '257',
-    captureFormats: 'JPEG',
-    displayFormats:
-        'Association/Directory, Script, DPOF, MS AVI, MS Wave, JPEG, CRW, Unknown(b103), Unknown(bf02), Defined Type',
-    capabilities: [
-      'Descargar fichero',
-      'Borrado del Fichero',
-      'Carga de Fichero',
-      'Sin Imagen Capturada',
-      'Captura No Abierta',
-      'Captura EOS Canon',
-    ],
   );
 }

@@ -1,0 +1,6 @@
+# Canon EOS USB/PTP cameras
+SUBSYSTEM=="usb", ATTR{idVendor}=="04a9", MODE="0660", GROUP="plugdev", TAG+="uaccess", ENV{GVFS_IGNORE}="1"
+
+
+# Canon EOS 450D
+SUBSYSTEM=="usb", ATTR{idVendor}=="04a9", ATTR{idProduct}=="3145", MODE="0660", GROUP="plugdev", TAG+="uaccess", ENV{GVFS_IGNORE}="1"

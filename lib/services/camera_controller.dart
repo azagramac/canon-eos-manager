@@ -137,7 +137,7 @@ class CameraController extends ChangeNotifier {
     }
 
     final target = detectedCameras.firstWhere(
-      (c) => c.isEos450d,
+      (c) => c.isCanonEos,
       orElse: () => detectedCameras.first,
     );
     activePort = target.port;
@@ -631,7 +631,7 @@ class CameraController extends ChangeNotifier {
     _lvLoopRunning = true;
     int consecutiveFailures = 0;
     try {
-      await Future<void>.delayed(const Duration(milliseconds: 450));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
       while (liveViewActive && connected && bridge.isLoaded) {
         if (!_lvPaused && !busy) {
           final frame = await Isolate.run(() {
@@ -686,7 +686,7 @@ class CameraController extends ChangeNotifier {
     notifyListeners();
   }
 
-  static const String verboseLogPath = '/tmp/canon_eos_450d.log';
+  static const String verboseLogPath = '/tmp/canon_eos_manager.log';
 
   void _addLog(String line) {
     final now = DateTime.now();

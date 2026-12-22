@@ -6,9 +6,11 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ARCH="${1:-$(dpkg --print-architecture)}"
 VERSION="${2:-$(grep -E '^version:' "${ROOT_DIR}/pubspec.yaml" | head -n1 | awk '{print $2}' | cut -d'+' -f1)}"
 MODE="${3:-release}"
-PKG_NAME="canon-eos-450d-manager"
+PKG_NAME="canon-eos-manager"
+BIN_NAME="canon_eos_manager"
 OUT_DIR="${ROOT_DIR}/dist"
-STAGE="${OUT_DIR}/deb-${PKG_NAME}_${VERSION}_${ARCH}"
+STAGE="$(mktemp -d "/tmp/deb-${PKG_NAME}-${VERSION}-${ARCH}.XXXXXX")"
+trap 'rm -rf "${STAGE}"' EXIT
 
 case "${MODE}" in
   release) DEB_SUFFIX="" ;;
@@ -28,7 +30,6 @@ if [[ ! -d "${BUNDLE_DIR}" ]]; then
   exit 1
 fi
 
-rm -rf "${STAGE}"
 mkdir -p \
   "${STAGE}/DEBIAN" \
   "${STAGE}/opt/${PKG_NAME}" \
@@ -36,13 +37,14 @@ mkdir -p \
   "${STAGE}/usr/share/applications" \
   "${STAGE}/usr/share/icons/hicolor" \
   "${STAGE}/usr/bin"
+chmod 0755 "${STAGE}" "${STAGE}/DEBIAN"
 
 cp -a "${BUNDLE_DIR}/." "${STAGE}/opt/${PKG_NAME}/"
 cp -f "${ROOT_DIR}/native/build/libcamera_bridge.so"* "${STAGE}/opt/${PKG_NAME}/lib/"
-cp -f "${ROOT_DIR}/packaging/udev/99-canon-eos-450d.rules" "${STAGE}/etc/udev/rules.d/99-canon-eos-450d.rules"
-cp -f "${ROOT_DIR}/packaging/desktop/canon-eos-450d-manager.desktop" "${STAGE}/usr/share/applications/${PKG_NAME}.desktop"
+cp -f "${ROOT_DIR}/packaging/udev/99-canon-eos.rules" "${STAGE}/etc/udev/rules.d/99-canon-eos.rules"
+cp -f "${ROOT_DIR}/packaging/desktop/canon-eos-manager.desktop" "${STAGE}/usr/share/applications/${PKG_NAME}.desktop"
 cp -a "${ROOT_DIR}/packaging/icons/hicolor/." "${STAGE}/usr/share/icons/hicolor/"
-ln -sf "/opt/${PKG_NAME}/${PKG_NAME}" "${STAGE}/usr/bin/${PKG_NAME}"
+ln -sf "/opt/${PKG_NAME}/${BIN_NAME}" "${STAGE}/usr/bin/${PKG_NAME}"
 
 cat > "${STAGE}/DEBIAN/control" <<EOF
 Package: ${PKG_NAME}
@@ -50,21 +52,22 @@ Version: ${VERSION}
 Section: graphics
 Priority: optional
 Architecture: ${ARCH}
-Depends: libc6, libstdc++6, libgtk-3-0, libgphoto2-6, libgphoto2-port12
+Depends: libc6, libstdc++6, libgtk-3-0 | libgtk-3-0t64, libgphoto2-6 | libgphoto2-6t64, libgphoto2-port12 | libgphoto2-port12t64
 Recommends: gphoto2, policykit-1
-Maintainer: CanonUI Maintainers <noreply@example.com>
-Description: Gestor nativo para Canon EOS 450D (USB/PTP)
- Aplicacion Flutter Linux (Material 3 Expressive) con bridge nativo C/C++
- libcamera_bridge.so sobre libgphoto2 para gestionar y controlar la
- Canon EOS 450D (VID:PID 04a9:3145).
+Maintainer: Canon EOS Manager Maintainers <noreply@github.com>
+Homepage: https://github.com/azagramac/canon-eos-manager
+Description: Native GNU/Linux desktop manager for Canon EOS cameras (USB/PTP)
+ Flutter Linux desktop application built with Material 3 Expressive and a
+ native C/C++ libgphoto2 bridge (libcamera_bridge.so) for Canon EOS cameras.
 EOF
 
 cat > "${STAGE}/DEBIAN/postinst" <<'EOF'
 #!/bin/sh
 set -e
+rm -f /etc/udev/rules.d/99-canon-eos-*.rules || true
 if command -v udevadm >/dev/null 2>&1; then
   udevadm control --reload-rules || true
-  udevadm trigger --action=add --attr-match=idVendor=04a9 --attr-match=idProduct=3145 || true
+  udevadm trigger --action=add --attr-match=idVendor=04a9 || true
 fi
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
   gtk-update-icon-cache -f -t /usr/share/icons/hicolor || true
@@ -81,14 +84,14 @@ cat > "${STAGE}/DEBIAN/postrm" <<'EOF'
 set -e
 case "$1" in
   remove|purge)
-    rm -rf /opt/canon-eos-450d-manager || true
-    rm -f /usr/bin/canon-eos-450d-manager || true
+    rm -rf /opt/canon-eos-manager || true
+    rm -f /usr/bin/canon-eos-manager || true
     if [ "$1" = "purge" ]; then
-      rm -f /etc/udev/rules.d/99-canon-eos-450d.rules || true
+      rm -f /etc/udev/rules.d/99-canon-eos.rules || true
     fi
     if command -v udevadm >/dev/null 2>&1; then
       udevadm control --reload-rules || true
-      udevadm trigger --action=add --attr-match=idVendor=04a9 --attr-match=idProduct=3145 || true
+      udevadm trigger --action=add --attr-match=idVendor=04a9 || true
     fi
     if command -v gtk-update-icon-cache >/dev/null 2>&1; then
       gtk-update-icon-cache -f -t /usr/share/icons/hicolor || true

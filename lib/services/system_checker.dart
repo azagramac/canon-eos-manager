@@ -6,24 +6,25 @@ import 'package:path/path.dart' as p;
 import '../models/camera_models.dart';
 
 class SystemCheckerService {
-  static const String udevRulePath = '/etc/udev/rules.d/99-canon-eos-450d.rules';
+  static const String udevRulePath = '/etc/udev/rules.d/99-canon-eos.rules';
   static const String udevRuleContent =
-      '# Canon EOS 450D\n'
-      'SUBSYSTEM=="usb", ATTR{idVendor}=="04a9", ATTR{idProduct}=="3145", MODE="0660", GROUP="plugdev", TAG+="uaccess", ENV{GVFS_IGNORE}="1"\n';
+      '# Canon EOS USB/PTP cameras\n'
+      'SUBSYSTEM=="usb", ATTR{idVendor}=="04a9", MODE="0660", GROUP="plugdev", TAG+="uaccess", ENV{GVFS_IGNORE}="1"\n';
 
   static String get stateFilePath {
     final home = Platform.environment['HOME'] ?? '/tmp';
-    return p.join(home, '.config', 'eos450d_manager', 'state.json');
+    return p.join(home, '.config', 'canon_eos_manager', 'state.json');
   }
 
   static String get repairCommand {
     return "pkexec sh -c '"
-        "apt-get update && apt-get install -y libgphoto2-6 libgphoto2-port12 && "
+        "apt-get update && (apt-get install -y libgphoto2-6t64 libgphoto2-port12t64 || apt-get install -y libgphoto2-6 libgphoto2-port12) && "
+        "rm -f /etc/udev/rules.d/99-canon-eos-*.rules && "
         "cat <<\"EOF\" > $udevRulePath\n"
         "$udevRuleContent"
         "EOF\n"
         "udevadm control --reload-rules && "
-        "udevadm trigger --action=add --attr-match=idVendor=04a9 --attr-match=idProduct=3145"
+        "udevadm trigger --action=add --attr-match=idVendor=04a9"
         "'";
   }
 
@@ -113,13 +114,11 @@ class SystemCheckerService {
         return (false, 'No existe $udevRulePath');
       }
       final content = await f.readAsString();
-      final ok = content.contains('04a9') &&
-          content.contains('3145') &&
-          content.contains('ENV{GVFS_IGNORE}="1"');
+      final ok = content.contains('04a9') && content.contains('ENV{GVFS_IGNORE}="1"');
       if (ok) {
-        return (true, 'Regla instalada y actualizada (04a9:3145, GVFS_IGNORE=1)');
+        return (true, 'Regla instalada y activa (Canon USB 04a9, GVFS_IGNORE=1)');
       }
-      return (false, 'La regla existe pero le faltan atributos 04a9:3145 o GVFS_IGNORE="1"');
+      return (false, 'La regla existe pero le faltan atributos 04a9 o GVFS_IGNORE="1"');
     } catch (e) {
       return (false, 'Error leyendo regla udev: $e');
     }
@@ -196,9 +195,10 @@ class SystemCheckerService {
       }
       if (current == null || !current.udevRuleOk) {
         cmds.add(
+          'rm -f /etc/udev/rules.d/99-canon-eos-*.rules && '
           "cat <<'EOF' > $udevRulePath\n$udevRuleContent\nEOF\n"
           'udevadm control --reload-rules && '
-          'udevadm trigger --action=add --attr-match=idVendor=04a9 --attr-match=idProduct=3145',
+          'udevadm trigger --action=add --attr-match=idVendor=04a9',
         );
       }
       if ((current == null || !current.plugdevMember) && user.isNotEmpty) {

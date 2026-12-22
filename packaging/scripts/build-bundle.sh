@@ -26,7 +26,7 @@ cmake --build "${ROOT_DIR}/native/build" -j"$(nproc)"
 echo "[2/4] Building Flutter Linux application (${ARCH}, ${MODE})..."
 cd "${ROOT_DIR}"
 if [[ ! -f "linux/runner/main.cc" ]]; then
-  flutter create --platforms=linux --project-name canon_eos_450d_manager .
+  flutter create --platforms=linux --project-name canon_eos_manager .
 fi
 flutter pub get
 flutter build linux "--${MODE}" --dart-define="APP_VERSION=${VERSION}"
@@ -35,9 +35,9 @@ BUNDLE_DIR="${ROOT_DIR}/build/linux/${FLUTTER_ARCH}/${MODE}/bundle"
 echo "[3/4] Bundling libcamera_bridge.so, icon, .desktop and udev rule..."
 mkdir -p "${BUNDLE_DIR}/lib" "${BUNDLE_DIR}/packaging/udev" "${BUNDLE_DIR}/packaging/desktop" "${BUNDLE_DIR}/packaging/icons"
 cp -f "${ROOT_DIR}/native/build/libcamera_bridge.so"* "${BUNDLE_DIR}/lib/"
-cp -f "${ROOT_DIR}/packaging/udev/99-canon-eos-450d.rules" "${BUNDLE_DIR}/packaging/udev/"
-cp -f "${ROOT_DIR}/packaging/desktop/canon-eos-450d-manager.desktop" "${BUNDLE_DIR}/packaging/desktop/"
-cp -f "${ROOT_DIR}/packaging/icons/canon-eos-450d-manager.png" "${BUNDLE_DIR}/packaging/icons/"
+cp -f "${ROOT_DIR}/packaging/udev/99-canon-eos.rules" "${BUNDLE_DIR}/packaging/udev/"
+cp -f "${ROOT_DIR}/packaging/desktop/canon-eos-manager.desktop" "${BUNDLE_DIR}/packaging/desktop/"
+cp -f "${ROOT_DIR}/packaging/icons/canon-eos-manager.png" "${BUNDLE_DIR}/packaging/icons/"
 
 mkdir -p "${ROOT_DIR}/dist"
 SUFFIX=""

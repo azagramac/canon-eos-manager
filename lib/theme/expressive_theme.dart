@@ -1,21 +1,21 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-enum AppThemeMode { dark, light, amoled }
+enum AppThemeMode { dark, light }
 
 enum AppAccentPalette { violet, blue, green, gray }
 
-/// Theme controller persisted to `~/.config/eos450d_manager/theme.json`.
+/// Theme controller persisted to `~/.config/canon_eos_manager/theme.json`.
 class ThemeController extends ChangeNotifier {
   AppThemeMode mode = AppThemeMode.dark;
   AppAccentPalette accent = AppAccentPalette.violet;
 
   static String get _filePath {
     final home = Platform.environment['HOME'] ?? '/tmp';
-    return p.join(home, '.config', 'eos450d_manager', 'theme.json');
+    return p.join(home, '.config', 'canon_eos_manager', 'theme.json');
   }
 
   Future<void> load() async {
@@ -48,12 +48,7 @@ class ThemeController extends ChangeNotifier {
   }
 
   void cycleMode() {
-    final next = switch (mode) {
-      AppThemeMode.dark => AppThemeMode.light,
-      AppThemeMode.light => AppThemeMode.amoled,
-      AppThemeMode.amoled => AppThemeMode.dark,
-    };
-    setMode(next);
+    setMode(mode == AppThemeMode.dark ? AppThemeMode.light : AppThemeMode.dark);
   }
 
   Future<void> _save() async {
@@ -111,7 +106,6 @@ ThemeData buildExpressiveTheme({
   required AppAccentPalette accent,
 }) {
   final isLight = mode == AppThemeMode.light;
-  final isAmoled = mode == AppThemeMode.amoled;
   final brightness = isLight ? Brightness.light : Brightness.dark;
   final seed = ExpressivePalette.accentSeed(accent);
 
@@ -120,25 +114,15 @@ ThemeData buildExpressiveTheme({
     brightness: brightness,
   );
 
-  final bg = isLight
-      ? const Color(0xFFF6F4F9)
-      : (isAmoled ? const Color(0xFF000000) : const Color(0xFF141218));
-  final panel = isLight
-      ? const Color(0xFFFFFFFF)
-      : (isAmoled ? const Color(0xFF09090C) : const Color(0xFF1D1B20));
-  final card = isLight
-      ? const Color(0xFFECE9F2)
-      : (isAmoled ? const Color(0xFF121216) : const Color(0xFF211F26));
-  final button = isLight
-      ? const Color(0xFFE1DCE9)
-      : (isAmoled ? const Color(0xFF1A1A22) : const Color(0xFF2B2930));
-  final outline = isLight
-      ? const Color(0xFFC9C4D0)
-      : (isAmoled ? const Color(0xFF272730) : const Color(0xFF49454F));
+  final bg = isLight ? const Color(0xFFF6F4F9) : const Color(0xFF141218);
+  final panel = isLight ? const Color(0xFFFFFFFF) : const Color(0xFF1D1B20);
+  final card = isLight ? const Color(0xFFECE9F2) : const Color(0xFF211F26);
+  final button = isLight ? const Color(0xFFE1DCE9) : const Color(0xFF2B2930);
+  final outline = isLight ? const Color(0xFFC9C4D0) : const Color(0xFF49454F);
 
   final colorScheme = baseScheme.copyWith(
     surface: panel,
-    surfaceContainerLowest: isLight ? const Color(0xFFF0EEF4) : (isAmoled ? const Color(0xFF000000) : const Color(0xFF0F0D13)),
+    surfaceContainerLowest: isLight ? const Color(0xFFF0EEF4) : const Color(0xFF0F0D13),
     surfaceContainerLow: panel,
     surfaceContainer: card,
     surfaceContainerHigh: button,
@@ -154,7 +138,7 @@ ThemeData buildExpressiveTheme({
   ExpressivePalette.button = button;
   ExpressivePalette.featured = isLight
       ? colorScheme.primaryContainer.withValues(alpha: 0.55)
-      : (isAmoled ? colorScheme.primaryContainer.withValues(alpha: 0.35) : colorScheme.primaryContainer.withValues(alpha: 0.45));
+      : colorScheme.primaryContainer.withValues(alpha: 0.45);
 
   ExpressivePalette.primary = colorScheme.primary;
   ExpressivePalette.onPrimary = colorScheme.onPrimary;
@@ -171,7 +155,7 @@ ThemeData buildExpressiveTheme({
   ExpressivePalette.warnFg = isLight ? const Color(0xFF78350F) : const Color(0xFFFFE08A);
   ExpressivePalette.errBg = isLight ? const Color(0xFFFEE2E2) : const Color(0xFF4E1B24);
   ExpressivePalette.errFg = isLight ? const Color(0xFF7F1D1D) : const Color(0xFFFFB4AB);
-  ExpressivePalette.consoleBg = isLight ? const Color(0xFFECEAEF) : (isAmoled ? const Color(0xFF050507) : const Color(0xFF0F0D13));
+  ExpressivePalette.consoleBg = isLight ? const Color(0xFFECEAEF) : const Color(0xFF0F0D13);
 
   return ThemeData(
     useMaterial3: true,

@@ -13,17 +13,17 @@ import 'widgets/onboarding_dialog.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const CanonEos450dApp());
+  runApp(const CanonEosManagerApp());
 }
 
-class CanonEos450dApp extends StatefulWidget {
-  const CanonEos450dApp({super.key});
+class CanonEosManagerApp extends StatefulWidget {
+  const CanonEosManagerApp({super.key});
 
   @override
-  State<CanonEos450dApp> createState() => _CanonEos450dAppState();
+  State<CanonEosManagerApp> createState() => _CanonEosManagerAppState();
 }
 
-class _CanonEos450dAppState extends State<CanonEos450dApp> {
+class _CanonEosManagerAppState extends State<CanonEosManagerApp> {
   final ThemeController _themeController = ThemeController();
 
   @override
@@ -50,12 +50,20 @@ class _CanonEos450dAppState extends State<CanonEos450dApp> {
       mode: _themeController.mode,
       accent: _themeController.accent,
     );
-    return M3EMaterialApp(
+    final isLight = _themeController.mode == AppThemeMode.light;
+    final m3eData = M3EThemeData.fromMaterial(theme);
+
+    return MaterialApp(
       title: 'Canon EOS Manager',
       debugShowCheckedModeBanner: false,
-      data: M3EThemeData.fromMaterial(theme),
       theme: theme,
       darkTheme: theme,
+      themeMode: isLight ? ThemeMode.light : ThemeMode.dark,
+      themeAnimationStyle: AnimationStyle.noAnimation,
+      builder: (_, child) => M3ETheme(
+        data: m3eData,
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: _MainShell(themeController: _themeController),
     );
   }
@@ -79,6 +87,7 @@ class _MainShellState extends State<_MainShell> {
   void initState() {
     super.initState();
     _controller.addListener(_onChanged);
+    widget.themeController.addListener(_onChanged);
     _bootstrap();
   }
 
@@ -113,6 +122,7 @@ class _MainShellState extends State<_MainShell> {
   @override
   void dispose() {
     _controller.removeListener(_onChanged);
+    widget.themeController.removeListener(_onChanged);
     _controller.dispose();
     super.dispose();
   }
@@ -134,17 +144,13 @@ class _MainShellState extends State<_MainShell> {
       ),
     ];
 
-    final modeIcon = switch (widget.themeController.mode) {
-      AppThemeMode.dark => Icons.dark_mode_outlined,
-      AppThemeMode.light => Icons.light_mode_outlined,
-      AppThemeMode.amoled => Icons.contrast,
-    };
+    final modeIcon = widget.themeController.mode == AppThemeMode.light
+        ? Icons.light_mode_outlined
+        : Icons.dark_mode_outlined;
 
-    final modeLabel = switch (widget.themeController.mode) {
-      AppThemeMode.dark => AppL10n.t('Modo oscuro (clic para cambiar)', 'Dark mode (click to switch)'),
-      AppThemeMode.light => AppL10n.t('Modo claro (clic para cambiar)', 'Light mode (click to switch)'),
-      AppThemeMode.amoled => AppL10n.t('Modo AMOLED (clic para cambiar)', 'AMOLED mode (click to switch)'),
-    };
+    final modeLabel = widget.themeController.mode == AppThemeMode.light
+        ? AppL10n.t('Modo claro (clic para cambiar)', 'Light mode (click to switch)')
+        : AppL10n.t('Modo oscuro (clic para cambiar)', 'Dark mode (click to switch)');
 
     return Scaffold(
       body: Row(
