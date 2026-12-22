@@ -14,7 +14,7 @@ on:
     paths-ignore:
       - 'docs/**'
       - 'README.md'
-      - '.github/FUNDING.yml'
+      - '.github/**'
   workflow_dispatch:
 
 concurrency:
@@ -153,13 +153,22 @@ jobs:
             libgtk-3-dev liblzma-dev libstdc++-12-dev \
             libgphoto2-dev gphoto2 dpkg-dev
 
-      - name: 🐦 Setup Flutter SDK
-        uses: flutter-actions/setup-flutter@v4
+      - name: 🐦 Setup Flutter SDK (x64)
+        if: matrix.flutter_arch == 'x64'
+        uses: flutter-actions/setup-flutter@v5
         with:
           channel: stable
           version: latest
           cache: true
           cache-sdk: true
+
+      - name: 🐦 Setup Flutter SDK (arm64)
+        if: matrix.flutter_arch == 'arm64'
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "${HOME}/flutter"
+          echo "${HOME}/flutter/bin" >> "${GITHUB_PATH}"
+          "${HOME}/flutter/bin/flutter" --version
 
       - name: 🐧 Enable Linux desktop support
         run: flutter config --enable-linux-desktop
