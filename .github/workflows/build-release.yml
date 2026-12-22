@@ -1,4 +1,4 @@
-name: 📷 build
+name: 📷 Build
 
 permissions:
   contents: write
@@ -144,7 +144,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: 📦 Install Linux build dependencies & libgphoto2
+      - name: 📦 Install Linux build dependencies
         run: |
           set -euo pipefail
           sudo apt-get update
